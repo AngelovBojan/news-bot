@@ -257,17 +257,24 @@ def result_msg(group, actuals):
 
 
 def fetch_actuals(group, day, tries=1):
-    actuals = [None] * len(group)
+    """Actual numbers for the group, plus why they are missing (shown in Telegram so problems are visible)."""
+    actuals, why = [None] * len(group), ""
     for i in range(tries):
         try:
             tvs = tv_events(day)
-            actuals = [(lambda tv: scaled_actual(ev, tv) if tv else None)(match(ev, tvs)) for ev in group]
+            found = [match(ev, tvs) for ev in group]
+            actuals = [scaled_actual(ev, tv) if tv else None for ev, tv in zip(group, found)]
+            near = [tv.get("title") for tv in tvs if abs((local(tv) - local(group[0])).total_seconds()) <= 120]
+            why = "" if all(a is not None for a in actuals) else (
+                f"calendar answered with {len(tvs)} US events; at this time: {near or 'none'}; "
+                f"matched: {[tv.get('title') if tv else None for tv in found]}")
         except Exception as e:
-            print("TradingView calendar error:", e)
+            why = f"calendar error: {type(e).__name__}: {e}"
+        print("actuals:", actuals, why)
         if all(a is not None for a in actuals) or i == tries - 1:
             break
         systime.sleep(40)
-    return actuals
+    return actuals, why[:400]
 
 
 # ---------- discipline reminders ----------
@@ -315,7 +322,8 @@ def session():
             if kind == "remind":
                 send(reminder(payload, when, news))
             else:
-                send(result_msg(payload, fetch_actuals(payload, day, tries=20)))
+                acts, why = fetch_actuals(payload, day, tries=20)
+                send(result_msg(payload, acts) + (f"\n\n🔧 {why}" if why else ""))
         except Exception as e:  # one failed message must not stop the rest of the session
             print("send error:", e)
 
@@ -330,7 +338,8 @@ def demo():
     if not evs:
         return send("🧪 Test: no news with a forecast released yet today, so actual numbers can't be tested now.")
     last = [e for e in evs if local(e) == local(evs[-1])]
-    send("🧪 Test with today's real data:\n\n" + result_msg(last, fetch_actuals(last, day)))
+    acts, why = fetch_actuals(last, day)
+    send("🧪 Test with today's real data:\n\n" + result_msg(last, acts) + (f"\n\n🔧 {why}" if why else ""))
 
 
 # ---------- self-check ----------
