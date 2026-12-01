@@ -1,0 +1,16 @@
+name: Morning news report
+
+on:
+  schedule:
+    - cron: "30 6 * * 1-5"   # 06:30 UTC = 07:30 Skopje (08:30 in summer), Mon–Fri
+  workflow_dispatch:          # "Run workflow" button for testing
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 news_report.py
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
