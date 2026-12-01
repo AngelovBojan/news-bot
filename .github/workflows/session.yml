@@ -1,0 +1,17 @@
+name: Trading session
+
+on:
+  schedule:
+    - cron: "7 12 * * 1-5"   # 13:07 Skopje (14:07 in summer); the script waits for news + NY open by itself
+  workflow_dispatch:          # "Run workflow" button = quick test (sends 2 messages now)
+
+jobs:
+  session:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 news_report.py ${{ github.event_name == 'workflow_dispatch' && '--demo' || '--session' }}
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
