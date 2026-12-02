@@ -2,7 +2,7 @@ name: Trading session
 
 on:
   schedule:
-    - cron: "7 12 * * 1-5"   # 13:07 Skopje (14:07 in summer); the script waits for news + NY open by itself
+        - cron: "53 11 * * 1-5"   # 13:07 Skopje (14:07 in summer); the script waits for news + NY open by itself
   workflow_dispatch:          # "Run workflow" button = quick test (sends 2 messages now)
 
 jobs:
